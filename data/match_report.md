@@ -1,12 +1,12 @@
 # Match report
 
-Generated 2026-11-27 from `data/volvo_price_tracker.csv` (29 scrapes, 2026-05-06 to 2026-11-27).
+Generated 2026-11-29 from `data/volvo_price_tracker.csv` (30 scrapes, 2026-05-06 to 2026-11-29).
 
 ## Input cleaning
-- Raw rows: 22269
+- Raw rows: 22962
 - Exact duplicate rows removed: 1396
 - Same listing_id twice on one date, removed: 0
-- Observations kept: 20873
+- Observations kept: 21566
 
 Exact duplicates by date:
 
@@ -55,21 +55,21 @@ Gaps of more than 8 days between scrapes:
 
 
 ## Linking
-- Linked by listing_id: 0
-- Linked by exact fingerprint: 14815
+- Linked by listing_id: 655
+- Linked by exact fingerprint: 14817
 - Linked by mileage creep (same description, up to 150 mil/week, 10 if a scrape was missed): 439
 - Linked despite edited description (same mileage): 780
-- Started a new car: 4839
+- Started a new car: 4875
 - Of which ambiguous (several candidates, left unlinked): 98 rows
 
 ## Cars
-- Unique cars: 4839
-- Active: 818, presumed sold: 4021
+- Unique cars: 4875
+- Active: 742, presumed sold: 4133
 - Cars with at least one fuzzy link: 953
 - Cars touched by an ambiguous match: 98
-- Seen in only one scrape: 1319
+- Seen in only one scrape: 1140
 - Already listed at first scrape (true listing date unknown): 1104
-- Cars with at least one price drop: 1113
+- Cars with at least one price drop: 1118
 
 ## Ambiguous cases (first 25)
 
