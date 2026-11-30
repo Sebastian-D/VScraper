@@ -1,5 +1,5 @@
 ---
-title: "Used electric Volvo prices"
+title: "Used EV prices: Volvo and Tesla Model Y"
 format:
   dashboard:
     theme: cosmo
@@ -28,8 +28,8 @@ scrapes <- read_csv("../data/scrape_dates.csv", show_col_types = FALSE)
 latest <- max(scrapes$scrape_date)
 
 # Fixed colour per model family (colour follows the entity, never its rank)
-family_levels <- c("EX40 / XC40", "EC40 / C40", "EX30", "EX90", "ES90")
-family_cols   <- c("#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac") |> set_names(family_levels)
+family_levels <- c("EX40 / XC40", "EC40 / C40", "EX30", "EX90", "ES90", "Tesla Model Y")
+family_cols   <- c("#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17") |> set_names(family_levels)
 
 # Model years: five groups on an ordinal blue ramp (newer = darker) - the four newest
 # years, plus everything older folded into one group
@@ -41,10 +41,14 @@ year_levels <- c(older_label, as.character(sort(newest[newest >= cutoff])))
 year_cols   <- c("#84b9f3", "#519ced", "#2370cd", "#1757ac", "#0e3d7e") |>
   tail(length(year_levels)) |> set_names(year_levels)
 
+# `spec` = variant and colour for labels and tooltips (Teslas have no colour in the data)
+spec_of <- function(variant, color) str_squish(paste(replace_na(variant, ""), replace_na(color, "")))
 obs  <- obs  |> mutate(model_family = factor(model_family, family_levels),
-                       year_group = factor(year_label(model_year), year_levels))
+                       year_group = factor(year_label(model_year), year_levels),
+                       spec = spec_of(variant, color))
 cars <- cars |> mutate(model_family = factor(model_family, family_levels),
-                       year_group = factor(year_label(model_year), year_levels))
+                       year_group = factor(year_label(model_year), year_levels),
+                       spec = spec_of(variant, color))
 
 kr  <- scales::label_number(big.mark = " ", suffix = " kr")
 num <- scales::label_number(big.mark = " ")
@@ -77,17 +81,18 @@ filter_row <- function(...) {
   htmltools::div(style = "display: flex; flex-wrap: wrap; gap: 0.5rem 2.5rem; align-items: flex-start; width: 100%;", ...)
 }
 
+# Each source (Volvo Selekt, Riddermark) has its own scrape dates and completeness
 # Price medians leave out incomplete scrapes (e.g. 2026-08-09), which skew the mix
-obs_complete <- obs |> semi_join(filter(scrapes, complete), by = "scrape_date")
+obs_complete <- obs |> semi_join(filter(scrapes, complete), by = c("source", "scrape_date"))
 
-# Sunday scrapes that are missing entirely (no data saved that week)
-expected <- seq(min(scrapes$scrape_date[weekdays(scrapes$scrape_date) == "Sunday"]),
-                latest, by = "week")
-missing_weeks <- expected[!map_lgl(expected, ~ any(abs(as.numeric(scrapes$scrape_date - .x)) <= 3))]
+# Weekly scrapes that are missing entirely (no data saved that week), per source
+missing_weeks <- scrapes |> group_by(source) |>
+  reframe(week = { d <- scrape_date; e <- seq(min(d), latest, by = "week")
+                   e[!map_lgl(e, ~ any(abs(as.numeric(d - .x)) <= 3))] })
 incomplete <- scrapes |> filter(!complete)
 
-# Cars on sale at the latest scrape
-current <- obs |> filter(scrape_date == latest)
+# Cars on sale at each source's latest scrape
+current <- obs |> group_by(source) |> filter(scrape_date == max(scrape_date)) |> ungroup()
 # Sold cars whose whole listing period was observed
 sold <- cars |> filter(status == "presumed_sold", !listed_before_tracking)
 ```
@@ -135,11 +140,11 @@ for (f in family_levels) {
                 marker = list(color = family_cols[[f]], line = list(color = "#ffffff", width = 1)),
                 hovertemplate = paste0(f, ": %{y} cars<extra></extra>"))
 }
+note <- function(x, text) list(x = x, y = 0, yanchor = "bottom", text = text, textangle = -90,
+                               showarrow = FALSE, font = list(color = "#666666", size = 11))
 notes <- c(
-  map(incomplete$scrape_date, ~ list(x = .x, y = 0, yanchor = "bottom", text = "incomplete",
-                                     textangle = -90, showarrow = FALSE, font = list(color = "#666666", size = 11))),
-  map(missing_weeks, ~ list(x = .x, y = 0, yanchor = "bottom", text = "no data",
-                            textangle = -90, showarrow = FALSE, font = list(color = "#666666", size = 11))))
+  map2(incomplete$scrape_date, incomplete$source, ~ note(.x, paste(.y, "incomplete"))),
+  map2(missing_weeks$week, missing_weeks$source, ~ note(.x, paste("no", .y, "data"))))
 p |> layout(barmode = "stack", bargap = 0.25, annotations = notes, hovermode = "x unified") |>
   style_plot(ytitle = "Cars")
 ```
@@ -155,8 +160,10 @@ p <- plot_ly()
 for (f in family_levels) {
   d <- filter(trend, model_family == f)
   if (nrow(d) == 0) next
-  p <- add_lines(p, data = d, x = ~scrape_date, y = ~price, name = f,
+  # markers too, so a family with a single scrape so far is still visible
+  p <- add_trace(p, data = d, x = ~scrape_date, y = ~price, name = f, type = "scatter", mode = "lines+markers",
                  line = list(color = family_cols[[f]], width = 2),
+                 marker = list(color = family_cols[[f]], size = 5),
                  text = ~n, hovertemplate = paste0(f, ": %{y:,.0f} kr (%{text} cars)<extra></extra>"))
 }
 p |> layout(hovermode = "x unified", yaxis = list(tickformat = ",.0f", ticksuffix = " kr")) |>
@@ -186,6 +193,7 @@ filter_row(
 #| title: "Median asking price by model year. Weekly medians; groups under 3 cars and incomplete scrapes left out. A falling line mixes cars losing value with changes in which cars are for sale."
 g <- ggplot(sd_trend, aes(scrape_date, price, colour = year_group, group = year_group, text = tip)) +
   geom_line(linewidth = 0.6) +
+  geom_point(size = 0.9) +
   facet_wrap(~model_family, ncol = 3, scales = "free_y") +
   scale_colour_manual(values = year_cols, name = "Model year", drop = FALSE) +
   scale_y_continuous(labels = scales::label_number(big.mark = " ", scale = 1e-3, suffix = "k")) +
@@ -200,22 +208,25 @@ ggplotly(g, tooltip = "text") |> style_plot(top = 40) |> layout(legend = list(ti
 
 ```{r}
 cur <- current |>
-  mutate(tip = paste0(model, " ", model_year, " · ", color, "<br>", description,
+  mutate(tip = paste0(model, " ", model_year, " · ", spec, "<br>", description,
                       "<br>", kr(price), " · ", num(mil), " mil"))
 sd_cur <- SharedData$new(cur, key = ~car_id, group = "current")
 filter_row(
   filter_checkbox("c_family", "Model family", sd_cur, ~model_family, inline = TRUE),
   filter_checkbox("c_year", "Model year", sd_cur, ~year_group, inline = TRUE),
+  # Variant names are the makers' own; "Performance" exists for both makes
+  htmltools::div(style = "min-width: 260px;",
+                 filter_select("c_variant", "Variant", sd_cur, ~coalesce(variant, "Unknown"))),
   filter_slider("c_mil", "Mileage (mil)", sd_cur, ~mil, step = 500, width = "260px", sep = " ", ticks = FALSE))
 ```
 
 ## Row {height=60%}
 
 ```{r}
-#| title: !expr paste0("Asking price vs mileage, cars for sale on ", format(latest, "%d %b %Y"), " (1 mil = 10 km)")
+#| title: "Asking price vs mileage, cars for sale at each source's latest scrape (1 mil = 10 km)"
 g <- ggplot(sd_cur, aes(mil, price, colour = year_group, text = tip)) +
   geom_point(size = 1.8, alpha = 0.85) +
-  facet_wrap(~model_family, ncol = 5, scales = "free") +
+  facet_wrap(~model_family, ncol = 3, scales = "free") +
   scale_colour_manual(values = year_cols, name = "Model year", drop = FALSE) +
   scale_x_continuous(labels = scales::label_number(scale = 1e-3, suffix = "k"), n.breaks = 3) +
   scale_y_continuous(labels = scales::label_number(big.mark = " ", scale = 1e-3, suffix = "k")) +
@@ -283,10 +294,14 @@ sold |> group_by(`Model family` = model_family) |>
 
 ::: {.card title="How this is measured"}
 A car counts as **sold** once it has been missing from two complete weekly scrapes in a row.
-Cars already listed at the first scrape (`r format(min(scrapes$scrape_date), "%d %b %Y")`) are left out,
-because their real listing date is unknown. Cars still for sale are also left out, so long-listed
-cars are slightly under-represented. Time on market is measured between the first and last weekly
-sighting, so it can be off by up to a week at each end.
+Volvo cars already listed at the first scrape (`r format(min(scrapes$scrape_date[scrapes$source == "Volvo Selekt"]), "%d %b %Y")`)
+are left out, because their real listing date is unknown. Cars still for sale are also left out, so
+long-listed cars are slightly under-represented. For Volvos, time on market is measured between the
+first and last weekly sighting, so it can be off by up to a week at each end. Riddermark gives each
+Tesla's publication date, so for Teslas it runs from that date to the last sighting.
+
+Volvos are from Volvo Selekt (Volvo dealers); Teslas from Riddermark Bil, a single used-car chain.
+Differences between the two mix the cars with the sellers' pricing.
 :::
 
 # Price drops
@@ -295,13 +310,20 @@ sighting, so it can be off by up to a week at each end.
 
 ```{r}
 dropped <- cars |> filter(n_price_drops > 0) |>
-  mutate(label = paste0(model, " ", model_year, " ", color, " (", car_id, ")"))
+  mutate(label = paste0(model, " ", model_year, " ", spec, " (", car_id, ")"))
+# Teslas start at their publication date and price, so cuts made before tracking show too
+listed_pts <- dropped |> filter(!is.na(published_at), published_at < first_seen) |>
+  transmute(car_id, scrape_date = published_at, price = first_price, model_family, when = "listed")
 drop_obs <- obs |> semi_join(dropped, by = "car_id") |>
+  select(car_id, scrape_date, price, model_family) |> mutate(when = "") |>
+  bind_rows(listed_pts) |>
   left_join(select(dropped, car_id, label), by = "car_id") |>
-  mutate(tip = paste0(label, "<br>", format(scrape_date, "%d %b %Y"), ": ", kr(price)))
+  arrange(car_id, scrape_date) |>
+  mutate(tip = paste0(label, "<br>", format(scrape_date, "%d %b %Y"), ": ", kr(price),
+                      if_else(when == "listed", " (listed)", "")))
 dropped_tbl <- dropped |>
   arrange(desc(total_price_drop)) |>
-  transmute(Car = car_id, Model = model, Year = model_year, Colour = color, Description = description,
+  transmute(Car = car_id, Model = model, Year = model_year, Variant = variant, Colour = color, Description = description,
             `First price` = first_price, `Latest price` = last_price, `Total cut` = total_price_drop,
             `Change %` = price_change_pct, Cuts = n_price_drops,
             Status = if_else(status == "active", "for sale", "sold"),
@@ -355,16 +377,21 @@ sd_drop_cars |>
 ```{r}
 #| title: Every car seen, with its price history
 # Compact price history: the price at each change, e.g. "409 900 → 399 900 → 389 900"
-hist_str <- obs |> arrange(car_id, scrape_date) |> group_by(car_id) |>
+# (Teslas start with their price at publication)
+hist_str <- obs |> select(car_id, scrape_date, price) |>
+  bind_rows(cars |> filter(!is.na(published_at), published_at < first_seen) |>
+              select(car_id, scrape_date = published_at, price = first_price)) |>
+  arrange(car_id, scrape_date) |> group_by(car_id) |>
   filter(price != lag(price, default = -1)) |>
   summarise(`Price history` = paste(num(price), collapse = " → "))
 cars |>
   left_join(hist_str, by = "car_id") |>
-  transmute(Car = car_id, Model = model, Family = model_family, Year = model_year, Colour = color,
+  transmute(Car = car_id, Source = source, Model = model, Family = model_family, Year = model_year,
+            Variant = variant, Colour = color,
             Description = description, `Power (hk)` = engine_hk, `Mileage (mil)` = last_mil,
             `Latest price` = last_price, `Price history`, `Change %` = price_change_pct,
-            Status = status, `First seen` = first_seen, `Last seen` = last_seen,
-            `Days listed` = days_on_market, `Listing ID` = listing_id) |>
+            Status = status, Listed = published_at, `First seen` = first_seen, `Last seen` = last_seen,
+            `Days listed` = days_on_market, Location = location, `Listing ID` = listing_id) |>
   arrange(desc(`Last seen`), Family) |>
   datatable(rownames = FALSE, filter = "top", class = "compact nowrap",
             # Quarto dashboards switch DT paging off by default (bPaginate, dom); thousands of rows need it

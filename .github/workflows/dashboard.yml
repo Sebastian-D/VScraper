@@ -4,13 +4,14 @@ on:
   # After every scraper run. (The scraper pushes with GITHUB_TOKEN, and such pushes
   # don't trigger other workflows, so a push trigger alone would never fire for them.)
   workflow_run:
-    workflows: ["Volvo Price Scraper"]
+    workflows: ["EV Price Scraper"]
     types: [completed]
   # Manual edits to the data, processing or dashboard code
   push:
     branches: [main]
     paths:
       - 'data/volvo_price_tracker.csv'
+      - 'data/riddermark_tracker.csv'
       - 'R/**'
       - 'dashboard/**'
       - '.github/workflows/dashboard.yml'

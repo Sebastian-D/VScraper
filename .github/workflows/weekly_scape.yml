@@ -1,10 +1,10 @@
-name: Volvo Price Scraper
+name: EV Price Scraper
 
 on:
   schedule:
     # Sunday 00:00 UTC (GitHub often starts scheduled runs a few hours late)
     - cron: '0 0 * * 0'
-    # Fallback later on Sunday: only scrapes if the first run saved nothing today
+    # Fallback later on Sunday: only scrapes the sources that saved nothing today
     - cron: '0 14 * * 0'
   workflow_dispatch: # Allows you to run it manually for testing
 
@@ -15,41 +15,52 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v6
 
+      # One check per source. The CSVs quote the date ("2026-11-30"), hence the optional quotes.
       - name: Check whether today's data already exists
         id: check
         run: |
-          if grep -q ",$(date -u +%F)$" data/volvo_price_tracker.csv; then
-            echo "Data for $(date -u +%F) already saved; skipping scrape."
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-          fi
+          today=$(date -u +%F)
+          for src in volvo:data/volvo_price_tracker.csv riddermark:data/riddermark_tracker.csv; do
+            name=${src%%:*}; file=${src#*:}
+            if [ -f "$file" ] && grep -qE ",\"?${today}\"?\r?$" "$file"; then
+              echo "$name: data for $today already saved; skipping."
+              echo "skip_$name=true" >> "$GITHUB_OUTPUT"
+            fi
+          done
 
       - name: Setup R
-        if: steps.check.outputs.skip != 'true'
+        if: steps.check.outputs.skip_volvo != 'true' || steps.check.outputs.skip_riddermark != 'true'
         uses: r-lib/actions/setup-r@v2
         with:
           use-public-rspm: true
 
       - name: Install dependencies
-        if: steps.check.outputs.skip != 'true'
+        if: steps.check.outputs.skip_volvo != 'true' || steps.check.outputs.skip_riddermark != 'true'
         run: |
-          Rscript -e 'install.packages(c("tidyverse", "rvest", "chromote"))'
+          Rscript -e 'install.packages(c("tidyverse", "rvest", "jsonlite", "chromote"))'
 
-      - name: Run scraper
+      - name: Run Volvo Selekt scraper
         id: scrape
-        if: steps.check.outputs.skip != 'true'
+        if: steps.check.outputs.skip_volvo != 'true'
         run: Rscript VolvoScraper.r
 
-      # Runs even if the scraper reported an incomplete scrape, so partial data is kept
+      # Runs even if the Volvo scrape failed: the sources are independent
+      - name: Run Riddermark (Tesla) scraper
+        id: scrape_riddermark
+        if: "!cancelled() && steps.check.outputs.skip_riddermark != 'true'"
+        run: Rscript R/scrape_riddermark.R
+
+      # Runs even if a scraper reported an incomplete scrape, so partial data is kept
       - name: Commit and Push changes
-        if: always() && steps.check.outputs.skip != 'true'
+        if: "!cancelled()"
         run: |
           git config --local user.email "actions@github.com"
           git config --local user.name "GitHub Actions"
-          git add data/volvo_price_tracker.csv
+          git add data/volvo_price_tracker.csv data/riddermark_tracker.csv
           git commit -m "Weekly data update: $(date)" || echo "No changes to commit"
           git push
 
-      # Screenshots and HTML of pages that failed to load, for diagnosis
+      # Screenshots and HTML of Volvo pages that failed to load, for diagnosis
       - name: Upload debug files
         if: failure() && steps.scrape.outcome == 'failure'
         uses: actions/upload-artifact@v6

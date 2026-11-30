@@ -1,8 +1,12 @@
 # Match report
 
-Generated 2026-11-29 from `data/volvo_price_tracker.csv` (30 scrapes, 2026-05-06 to 2026-11-29).
+Generated 2026-11-30.
 
-## Input cleaning
+## Volvo Selekt
+
+From `data/volvo_price_tracker.csv` (30 scrapes, 2026-05-06 to 2026-11-29).
+
+### Input cleaning
 - Raw rows: 22977
 - Exact duplicate rows removed: 1396
 - Same listing_id twice on one date, removed: 0
@@ -54,7 +58,7 @@ Gaps of more than 8 days between scrapes:
 | 2026-11-15 | 2026-11-27 | 12 |
 
 
-## Linking
+### Linking
 - Linked by listing_id: 667
 - Linked by exact fingerprint: 14817
 - Linked by mileage creep (same description, up to 150 mil/week, 10 if a scrape was missed): 439
@@ -62,16 +66,16 @@ Gaps of more than 8 days between scrapes:
 - Started a new car: 4878
 - Of which ambiguous (several candidates, left unlinked): 98 rows
 
-## Cars
+### Cars
 - Unique cars: 4878
 - Active: 745, presumed sold: 4133
 - Cars with at least one fuzzy link: 953
 - Cars touched by an ambiguous match: 98
 - Seen in only one scrape: 1141
-- Already listed at first scrape (true listing date unknown): 1104
+- Listing date unknown (already listed at first scrape, no publication date): 1104
 - Cars with at least one price drop: 1118
 
-## Ambiguous cases (first 25)
+### Ambiguous cases (first 25)
 
 | scrape_date | candidate_car | model | model_year | color | description | description.t | mil | mil.t | dmil | method |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -102,7 +106,7 @@ Gaps of more than 8 days between scrapes:
 | 2026-06-07 | car01681 | EX40 | 2025 | Vapour Grey | R Plus Edt | R Plus Edt | 2811 | 2675 | 136 | creep |
 
 
-## Fuzzy links (first 25)
+### Fuzzy links (first 25)
 
 | scrape_date | car_id | model | model_year | match_method | prev_desc | description | prev_mil | mil |
 |---|---|---|---|---|---|---|---|---|
@@ -131,4 +135,57 @@ Gaps of more than 8 days between scrapes:
 | 2026-05-10 | car00451 | XC40 | 2023 | desc_change | Core / Navigation / Klimatpaket / | Core / Navigation / Klimatpaket / 2.95% ränta | 1995 | 1995 |
 | 2026-05-10 | car00452 | XC40 | 2023 | desc_change | Core Edition / Navigation / | Core Edition / Navigation / 2.95% ränta | 2292 | 2292 |
 | 2026-05-10 | car00869 | EX40 | 2025 | desc_change | R Plus Edt | Single Motor Extended R Plus Edt | 3052 | 3052 |
+
+
+## Riddermark
+
+From `data/riddermark_tracker.csv` (1 scrapes, 2026-11-30 to 2026-11-30).
+
+### Input cleaning
+- Raw rows: 307
+- Exact duplicate rows removed: 0
+- Same listing_id twice on one date, removed: 0
+- Observations kept: 307
+
+Exact duplicates by date:
+
+_none_
+
+
+Scrapes judged incomplete (absence there doesn't count towards "sold"):
+
+_none_
+
+
+Gaps of more than 8 days between scrapes:
+
+_none_
+
+
+### Linking
+- Linked by listing_id: 0
+- Linked by exact fingerprint: 0
+- Linked by mileage creep (same description, up to 150 mil/week, 10 if a scrape was missed): 0
+- Linked despite edited description (same mileage): 0
+- Started a new car: 307
+- Of which ambiguous (several candidates, left unlinked): 0 rows
+
+### Cars
+- Unique cars: 307
+- Active: 307, presumed sold: 0
+- Cars with at least one fuzzy link: 0
+- Cars touched by an ambiguous match: 0
+- Seen in only one scrape: 307
+- Listing date unknown (already listed at first scrape, no publication date): 0
+- Cars with at least one price drop: 115
+
+### Ambiguous cases (first 25)
+
+_none_
+
+
+### Fuzzy links (first 25)
+
+_none_
+
 
