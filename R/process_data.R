@@ -100,7 +100,9 @@ std_cols <- list(listing_id = NA_character_, color = NA_character_, initial_pric
 
 # ---- Process one source ------------------------------------------------------
 process_source <- function(source, make, path, prefix) {
-  raw <- read_csv(path, show_col_types = FALSE, col_types = cols(
+  # guess_max = Inf: a column added later is NA in all early rows, and guessing from
+  # those alone would read it as logical and drop its values
+  raw <- read_csv(path, show_col_types = FALSE, guess_max = Inf, col_types = cols(
     listing_id = col_character(), scrape_date = col_date(), .default = col_guess()))
   for (col in names(std_cols)) if (!col %in% names(raw)) raw[[col]] <- std_cols[[col]]
   raw <- raw %>% mutate(listing_id = as.character(listing_id), color = as.character(color),

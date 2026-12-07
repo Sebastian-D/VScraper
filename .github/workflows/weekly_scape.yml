@@ -4,7 +4,7 @@ on:
   schedule:
     # Sunday 00:00 UTC (GitHub often starts scheduled runs a few hours late)
     - cron: '0 0 * * 0'
-    # Fallback later on Sunday: only scrapes the sources that saved nothing today
+    # Fallback later on Sunday: only scrapes the sources without a complete scrape today
     - cron: '0 14 * * 0'
   workflow_dispatch: # Allows you to run it manually for testing
 
@@ -15,15 +15,20 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v6
 
-      # One check per source. The CSVs quote the date ("2026-11-30"), hence the optional quotes.
-      - name: Check whether today's data already exists
+      # One check per source: skip it only if today's scrape of it was complete, i.e.
+      # data/scrape_log.csv (written by the scrapers) has rows for it today and every
+      # model year/series got at least as many cars as the site reported. A partial
+      # scrape is saved too, so finding today's rows in the data CSV isn't enough.
+      - name: Check whether today's data is already complete
         id: check
         run: |
           today=$(date -u +%F)
-          for src in volvo:data/volvo_price_tracker.csv riddermark:data/riddermark_tracker.csv; do
-            name=${src%%:*}; file=${src#*:}
-            if [ -f "$file" ] && grep -qE ",\"?${today}\"?\r?$" "$file"; then
-              echo "$name: data for $today already saved; skipping."
+          log=data/scrape_log.csv
+          for name in volvo riddermark; do
+            if [ -f "$log" ] && awk -F, -v s="$name" -v d="$today" '
+                NR > 1 { gsub(/"|\r/, ""); if ($1 == s && $2 == d) { n++; if ($5 == "NA" || $4 + 0 < $5 + 0) bad++ } }
+                END { exit !(n > 0 && bad == 0) }' "$log"; then
+              echo "$name: complete scrape for $today already saved; skipping."
               echo "skip_$name=true" >> "$GITHUB_OUTPUT"
             fi
           done
@@ -56,7 +61,7 @@ jobs:
         run: |
           git config --local user.email "actions@github.com"
           git config --local user.name "GitHub Actions"
-          git add data/volvo_price_tracker.csv data/riddermark_tracker.csv
+          git add data/volvo_price_tracker.csv data/riddermark_tracker.csv data/scrape_log.csv
           git commit -m "Weekly data update: $(date)" || echo "No changes to commit"
           git push
 

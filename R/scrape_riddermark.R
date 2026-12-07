@@ -5,15 +5,16 @@
 # JSON reports how many cars match the search (brandCount), which is used to check
 # that every page was collected.
 #
-# Appends to data/riddermark_tracker.csv. Like the Volvo scraper, re-running on
-# the same day replaces that day's rows, and an incomplete scrape is saved but
-# fails the run with ::error:: annotations.
+# Appends to data/riddermark_tracker.csv; counts per series go to data/scrape_log.csv.
+# Like the Volvo scraper, re-running on the same day replaces that day's rows, and an
+# incomplete scrape is saved but fails the run with ::error:: annotations.
 
 suppressPackageStartupMessages({
   library(tidyverse)
   library(rvest)
   library(jsonlite)
 })
+source("R/scrape_log.R")
 
 csv_path <- "data/riddermark_tracker.csv"
 SERIES   <- c("Model Y")   # Riddermark's "series" names, e.g. add "Model 3" here
@@ -89,6 +90,7 @@ scrape_series <- function(series) {
 }
 
 all_cars <- list()
+counts <- list()
 problems <- character()
 
 for (series in SERIES) {
@@ -106,7 +108,10 @@ for (series in SERIES) {
     problems <- c(problems, sprintf("Riddermark %s incomplete: %d cars collected, site reports %s",
                                     series, nrow(best$data), best$total))
   all_cars[[series]] <- best$data
+  counts[[series]] <- tibble(group = series, collected = nrow(best$data), reported = best$total)
 }
+
+log_scrape("riddermark", bind_rows(counts))
 
 final_df <- bind_rows(all_cars)
 
