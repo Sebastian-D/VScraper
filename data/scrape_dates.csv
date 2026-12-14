@@ -2,6 +2,7 @@ source,scrape_date,cars,incomplete_model_years,complete
 Riddermark,2026-11-30,307,,TRUE
 Riddermark,2026-12-06,300,,TRUE
 Riddermark,2026-12-13,274,,TRUE
+Riddermark,2026-12-14,273,,TRUE
 Volvo Selekt,2026-05-06,1104,,TRUE
 Volvo Selekt,2026-05-10,1052,,TRUE
 Volvo Selekt,2026-05-17,1039,,TRUE
@@ -32,5 +33,6 @@ Volvo Selekt,2026-11-08,532,,TRUE
 Volvo Selekt,2026-11-15,564,,TRUE
 Volvo Selekt,2026-11-27,704,,TRUE
 Volvo Selekt,2026-11-29,708,,TRUE
-Volvo Selekt,2026-12-06,781,,TRUE
+Volvo Selekt,2026-12-06,781,2027,FALSE
 Volvo Selekt,2026-12-13,935,,TRUE
+Volvo Selekt,2026-12-14,933,,TRUE

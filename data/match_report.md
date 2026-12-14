@@ -1,16 +1,16 @@
 # Match report
 
-Generated 2026-12-13.
+Generated 2026-12-14.
 
 ## Volvo Selekt
 
-From `data/volvo_price_tracker.csv` (32 scrapes, 2026-05-06 to 2026-12-13).
+From `data/volvo_price_tracker.csv` (33 scrapes, 2026-05-06 to 2026-12-14).
 
 ### Input cleaning
-- Raw rows: 24693
+- Raw rows: 25626
 - Exact duplicate rows removed: 1396
 - Same listing_id twice on one date, removed: 0
-- Observations kept: 23297
+- Observations kept: 24230
 
 Exact duplicates by date:
 
@@ -48,6 +48,7 @@ Scrapes judged incomplete (absence there doesn't count towards "sold"):
 | 2026-08-09 | 2023 | 0 | 162 |
 | 2026-08-09 | 2024 | 0 | 84 |
 | 2026-08-09 | 2025 | 23 | 314 |
+| 2026-12-06 | 2027 | 0 | 16 |
 
 
 Gaps of more than 8 days between scrapes:
@@ -59,7 +60,7 @@ Gaps of more than 8 days between scrapes:
 
 
 ### Linking
-- Linked by listing_id: 2025
+- Linked by listing_id: 2958
 - Linked by exact fingerprint: 14818
 - Linked by mileage creep (same description, up to 150 mil/week, 10 if a scrape was missed): 439
 - Linked despite edited description (same mileage): 781
@@ -68,10 +69,10 @@ Gaps of more than 8 days between scrapes:
 
 ### Cars
 - Unique cars: 5234
-- Active: 1005, presumed sold: 4229
+- Active: 936, presumed sold: 4298
 - Cars with at least one fuzzy link: 953
 - Cars touched by an ambiguous match: 98
-- Seen in only one scrape: 1329
+- Seen in only one scrape: 1120
 - Listing date unknown (already listed at first scrape, no publication date): 1104
 - Cars with at least one price drop: 1200
 
@@ -139,13 +140,13 @@ Gaps of more than 8 days between scrapes:
 
 ## Riddermark
 
-From `data/riddermark_tracker.csv` (3 scrapes, 2026-11-30 to 2026-12-13).
+From `data/riddermark_tracker.csv` (4 scrapes, 2026-11-30 to 2026-12-14).
 
 ### Input cleaning
-- Raw rows: 881
+- Raw rows: 1154
 - Exact duplicate rows removed: 0
 - Same listing_id twice on one date, removed: 0
-- Observations kept: 881
+- Observations kept: 1154
 
 Exact duplicates by date:
 
@@ -163,19 +164,19 @@ _none_
 
 
 ### Linking
-- Linked by listing_id: 550
+- Linked by listing_id: 822
 - Linked by exact fingerprint: 0
 - Linked by mileage creep (same description, up to 150 mil/week, 10 if a scrape was missed): 0
 - Linked despite edited description (same mileage): 0
-- Started a new car: 331
+- Started a new car: 332
 - Of which ambiguous (several candidates, left unlinked): 0 rows
 
 ### Cars
-- Unique cars: 331
-- Active: 311, presumed sold: 20
+- Unique cars: 332
+- Active: 275, presumed sold: 57
 - Cars with at least one fuzzy link: 0
 - Cars touched by an ambiguous match: 0
-- Seen in only one scrape: 30
+- Seen in only one scrape: 23
 - Listing date unknown (already listed at first scrape, no publication date): 0
 - Cars with at least one price drop: 145
 
